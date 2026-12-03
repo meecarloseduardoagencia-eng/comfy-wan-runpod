@@ -12,7 +12,7 @@ Saída: {"video_b64", "arquivo", "segundos_gerando", "modelo", "modo"}"""
 import base64, json, os, random, subprocess, sys, time, urllib.request, urllib.error
 import runpod
 
-sys.path.insert(0, "/opt/serverless"); from converter2 import converter
+sys.path.insert(0, "/opt/serverless"); from converter2 import converter; import modelos
 C = "http://127.0.0.1:8188"; FLUXOS = "/opt/serverless/fluxos"
 # nome da entrada do subgrafo de cada fluxo para cada parâmetro
 CAMPOS = {
@@ -21,7 +21,7 @@ CAMPOS = {
     ("ltx", "t2v"): {"arq": "video_ltx2_5_t2v", "prompt": "text", "segundos": "value_1", "largura": "value_2", "altura": "value_3", "seed": "noise_seed", "fps": "value_4"},
     ("ltx", "i2v"): {"arq": "video_ltx2_5_i2v", "prompt": "value", "segundos": "value_2", "largura": "value_3", "altura": "value_4", "seed": "noise_seed", "fps": "value_5"},
 }
-OI = None
+OI = None; T_COMFY = None
 
 def req(metodo, caminho, corpo=None, t=60, tipo="application/json"):
     dados = corpo if isinstance(corpo, (bytes, type(None))) else json.dumps(corpo).encode()
@@ -29,11 +29,11 @@ def req(metodo, caminho, corpo=None, t=60, tipo="application/json"):
     with urllib.request.urlopen(r, timeout=t) as x: return json.loads(x.read() or b"{}")
 
 def subir_comfy():
-    global OI
+    global OI, T_COMFY; t = time.time()
     subprocess.Popen([sys.executable, "main.py", "--listen", "127.0.0.1", "--port", "8188", "--disable-auto-launch"],
                      cwd="/opt/ComfyUI", stdout=open("/tmp/comfy.log", "a"), stderr=subprocess.STDOUT)
     for _ in range(600):
-        try: OI = req("GET", "/object_info"); return
+        try: OI = req("GET", "/object_info"); T_COMFY = round(time.time() - t, 1); return
         except Exception: time.sleep(0.5)
     raise RuntimeError("ComfyUI nao subiu: " + open("/tmp/comfy.log").read()[-2000:])
 
@@ -48,6 +48,7 @@ def handler(job):
     modelo = e.get("modelo", "ltx"); modo = "i2v" if e.get("imagem") else "t2v"
     cfg = CAMPOS.get((modelo, modo))
     if not cfg: return {"error": f"modelo desconhecido: {modelo}"}
+    t_baixar = modelos.garantir(modelo); t1 = time.time()
     ov = {"prefixo": f"video/{modelo}_{modo}"}
     if modelo == "h3": ov["clip_name"] = "qwen3vl_32b_minimax_h3_int8_convrot.safetensors"  # int8 roda em A40/H100
     for k in ("prompt", "largura", "altura", "segundos", "seed", "fps"):
@@ -67,7 +68,7 @@ def handler(job):
                 cam = os.path.join("/opt/ComfyUI/output", arq.get("subfolder", ""), arq["filename"])
                 if cam.endswith(".mp4"):
                     b = open(cam, "rb").read(); os.remove(cam)
-                    return {"video_b64": base64.b64encode(b).decode(), "arquivo": arq["filename"], "segundos_gerando": round(time.time() - t0, 1), "modelo": modelo, "modo": modo}
+                    return {"video_b64": base64.b64encode(b).decode(), "arquivo": arq["filename"], "segundos_gerando": round(time.time() - t1, 1), "segundos_baixando": t_baixar, "segundos_comfy_subir": T_COMFY, "modelo": modelo, "modo": modo}
     return {"error": "sem video na saida", "detalhe": json.dumps(h["outputs"])[:2000]}
 
 if __name__ == "__main__":
