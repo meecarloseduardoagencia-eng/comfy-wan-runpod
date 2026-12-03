@@ -25,3 +25,22 @@ jobs:
           context: .
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/comfy-wan:latest
+  build-serverless:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Liberar espaço no runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache /usr/local/share/boost
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.serverless
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/comfy-wan:serverless

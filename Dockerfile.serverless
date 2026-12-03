@@ -1,0 +1,15 @@
+# Imagem do RunPod Serverless (vídeo com MiniMax H3 e LTX-2.5): PyTorch novo (CUDA 13) + ComfyUI + atendente.
+# Os modelos NÃO ficam na imagem: vêm do disco de rede, montado pelo Serverless em /runpod-volume.
+# Só software público, sem chaves. Tag: ghcr.io/<dono>/comfy-wan:serverless
+FROM runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04
+ENV PIP_NO_CACHE_DIR=1 PIP_ROOT_USER_ACTION=ignore PYTHONUNBUFFERED=1
+RUN apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null && rm -rf /var/lib/apt/lists/*
+RUN pip install -U torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu130
+RUN git clone --depth 1 https://github.com/comfyanonymous/ComfyUI.git /opt/ComfyUI \
+ && pip install -r /opt/ComfyUI/requirements.txt \
+ && pip install -U huggingface_hub runpod \
+ && python3 -c "import torch; v=torch.__version__; print('torch', v); assert 'cu130' in v, v" \
+ && git -C /opt/ComfyUI rev-parse HEAD > /opt/COMFYUI_COMMIT
+COPY serverless/extra_model_paths.yaml /opt/ComfyUI/extra_model_paths.yaml
+COPY serverless/ /opt/serverless/
+CMD ["python3", "-u", "/opt/serverless/handler.py"]
