@@ -49,6 +49,7 @@ def handler(job):
     cfg = CAMPOS.get((modelo, modo))
     if not cfg: return {"error": f"modelo desconhecido: {modelo}"}
     ov = {"prefixo": f"video/{modelo}_{modo}"}
+    if modelo == "h3": ov["clip_name"] = "qwen3vl_32b_minimax_h3_int8_convrot.safetensors"  # int8 roda em A40/H100
     for k in ("prompt", "largura", "altura", "segundos", "seed", "fps"):
         if e.get(k) is not None and k in cfg: ov[cfg[k]] = e[k]
     if modo == "i2v": ov["imagem"] = enviar_imagem(e["imagem"])

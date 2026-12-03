@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Roda NO POD: baixa os modelos de vídeo novos para /workspace/ComfyUI/models (disco de rede). Idempotente.
 Uso: preparar_video_novo.py h3 | ltx | tudo
-- h3  = MiniMax H3 (texto/imagem -> vídeo com áudio), arquivos do fluxo oficial do ComfyUI (video_minimax_h3_*.json). ~44 GB.
+- h3  = MiniMax H3 (texto/imagem -> vídeo com áudio), arquivos do fluxo oficial do ComfyUI (video_minimax_h3_*.json), codificador int8. ~55 GB.
        LICENÇA: proibido usar nos EUA, UE, Reino Unido e Coreia -> pod e disco só em data center fora deles (ex.: CA-MTL-1).
        Exibir "MiniMax H3" em produto/serviço comercial que use o modelo (cláusula IV.2).
 - ltx = LTX-2.5 22B destilado int8 (texto/imagem -> vídeo com áudio), fluxo oficial video_ltx2_5_*.json. ~45 GB.
@@ -14,7 +14,7 @@ from huggingface_hub import hf_hub_download
 
 H3 = [  # (repo, arquivo, pasta do ComfyUI, GB)
     ("Comfy-Org/MiniMax-H3", "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors", "diffusion_models", 21.0),
-    ("Comfy-Org/MiniMax-H3", "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", "text_encoders", 15.7),
+    ("Comfy-Org/MiniMax-H3", "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors", "text_encoders", 27.1),  # int8: roda em A40/H100 (nvfp4 é para Blackwell)
     ("Comfy-Org/MiniMax-H3", "vae/minimax_h3_video_vae_int8_convrot.safetensors", "vae", 2.8),
     ("Comfy-Org/MiniMax-H3", "vae/minimax_h3_audio_vae_fp32.safetensors", "vae", 0.6),
     ("Comfy-Org/MiniMax-H3", "loras/minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors", "loras", 2.0),
